@@ -3,6 +3,11 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const nextConfig = {
   reactStrictMode: true,
+  // build untuk VPS: `NEXT_STANDALONE=1 next build`; tanpa env ini build Vercel tetap seperti biasa
+  ...(process.env.NEXT_STANDALONE && {
+    output: 'standalone',
+    experimental: { outputFileTracingRoot: path.resolve(__dirname, '../..') },
+  }),
   transpilePackages: ['@mikala/ui', '@mikala/lib', '@mikala/hooks', '@mikala/store', '@mikala/types'],
   webpack: (config) => {
     config.resolve.alias['@mikala/ui'] = path.resolve(__dirname, '../../packages/ui/src/index.ts');
