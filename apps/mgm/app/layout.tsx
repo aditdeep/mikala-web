@@ -85,7 +85,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               // supaya Google Ads tahu klik mana yg jadi lead (bukan cuma traffic).
               document.addEventListener('click', function(e){
                 var a = e.target && e.target.closest && e.target.closest('a[href*="wa.me"],a[href*="api.whatsapp.com"]');
-                if (a) gtag('event', 'conversion', { send_to: '${googleAdsId}/${waLabel}' });
+                if (!a) return;
+                gtag('event', 'conversion', { send_to: '${googleAdsId}/${waLabel}' });
+                // Meta Pixel: lead WA dicatat sbg event standar "Contact" (utk optimasi Meta Ads)
+                if (window.fbq) fbq('track', 'Contact');
               }, true);` : ''}
             ` }} />
           </>
