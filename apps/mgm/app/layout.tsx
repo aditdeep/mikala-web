@@ -9,7 +9,9 @@ const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.mikalaglobalmedika.c
 // itu produk yg beda total dari Google Ads Conversion (AW-xxxxxxxxx) yg udah ada. Dulu gak ada
 // tempat sama sekali buat GTM asli, makanya "GTM yang AW-xxx" user pasang gak pernah kedeteksi
 // sbg container GTM -- karena memang cuma AW- yang diproses, bukan GTM-.
-async function getAnalyticsSettings(): Promise<{ googleAdsId: string; gtmId: string; metaPixelId: string }> {
+const WA_LABEL_DEFAULT = '1k-ACLjJxMcdEOrNm4o-';
+
+async function getAnalyticsSettings(): Promise<{ googleAdsId: string; gtmId: string; metaPixelId: string; waLabel: string }> {
   try {
     const res = await fetch(`${API}/cms/settings`, { next: { revalidate: 60 } });
     const json = await res.json();
@@ -17,9 +19,12 @@ async function getAnalyticsSettings(): Promise<{ googleAdsId: string; gtmId: str
       googleAdsId: json?.data?.google_ads_id || '',
       gtmId: json?.data?.gtm_id || '',
       metaPixelId: String(json?.data?.meta_pixel_id || '').replace(/\D/g, ''),
+      // label konversi "Klik WhatsApp" -- dibersihkan spy aman disisipkan ke script
+      // default = konversi "Klik WhatsApp (Web MGM)" di akun Ads 476-084-7458; bisa ditimpa dari CMS
+      waLabel: String(json?.data?.google_ads_wa_label || WA_LABEL_DEFAULT).replace(/[^A-Za-z0-9_-]/g, ''),
     };
   } catch {
-    return { googleAdsId: '', gtmId: '', metaPixelId: '' };
+    return { googleAdsId: '', gtmId: '', metaPixelId: '', waLabel: '' };
   }
 }
 
@@ -45,7 +50,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const { googleAdsId, gtmId, metaPixelId } = await getAnalyticsSettings();
+  const { googleAdsId, gtmId, metaPixelId, waLabel } = await getAnalyticsSettings();
 
   return (
     <html lang="id">
@@ -75,6 +80,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               function gtag(){dataLayer.push(arguments);}
               gtag('js', new Date());
               gtag('config', '${googleAdsId}');
+              ${waLabel ? `
+              // Konversi "Klik WhatsApp": satu listener utk semua tombol wa.me di seluruh halaman,
+              // supaya Google Ads tahu klik mana yg jadi lead (bukan cuma traffic).
+              document.addEventListener('click', function(e){
+                var a = e.target && e.target.closest && e.target.closest('a[href*="wa.me"],a[href*="api.whatsapp.com"]');
+                if (a) gtag('event', 'conversion', { send_to: '${googleAdsId}/${waLabel}' });
+              }, true);` : ''}
             ` }} />
           </>
         )}
