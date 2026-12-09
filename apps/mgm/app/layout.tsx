@@ -85,7 +85,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               // supaya Google Ads tahu klik mana yg jadi lead (bukan cuma traffic).
               document.addEventListener('click', function(e){
                 var a = e.target && e.target.closest && e.target.closest('a[href*="wa.me"],a[href*="api.whatsapp.com"]');
-                if (!a) return;
+                // tombol "bagikan artikel" (wa.me/?text=) bukan lead -- hanya link ke nomor
+                if (!a || !/wa\\.me\\/\\d|phone=\\d/.test(a.href)) return;
                 gtag('event', 'conversion', { send_to: '${googleAdsId}/${waLabel}' });
                 // Meta Pixel: lead WA dicatat sbg event standar "Contact" (utk optimasi Meta Ads)
                 if (window.fbq) fbq('track', 'Contact');
@@ -93,6 +94,27 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             ` }} />
           </>
         )}
+        {/* Penanda sumber chat WA: pengunjung dari iklan Google (gclid/gbraid/wbraid) atau link Meta (fbclid)
+            dapat kode di akhir pesan WA, mis. "(ref: GADS)", supaya CS tahu chat itu dari iklan mana.
+            Sumber disimpan di sessionStorage karena gclid cuma ada di URL halaman pertama. */}
+        <Script id="wa-source-tag" strategy="afterInteractive" dangerouslySetInnerHTML={{ __html: `
+          (function(){
+            var p = new URLSearchParams(location.search), s = null;
+            if (p.get('gclid') || p.get('gbraid') || p.get('wbraid')) s = 'GADS';
+            else if (p.get('fbclid')) s = 'META';
+            try { if (s) sessionStorage.setItem('mk_wa_src', s); else s = sessionStorage.getItem('mk_wa_src'); } catch (e) {}
+            if (!s) return;
+            document.addEventListener('click', function(e){
+              var a = e.target && e.target.closest && e.target.closest('a[href*="wa.me"],a[href*="api.whatsapp.com"]');
+              if (!a || !/wa\\.me\\/\\d|phone=\\d/.test(a.href)) return;
+              var u = new URL(a.href), t = u.searchParams.get('text') || 'Halo Mikala, saya mau tanya layanan.';
+              if (t.indexOf('(ref:') >= 0) return;
+              // encodeURIComponent, bukan searchParams.set: spasi jadi %20, bukan "+" yg bisa tampil apa adanya di WA
+              u.searchParams.delete('text');
+              a.href = u.toString() + (u.search ? '&' : '?') + 'text=' + encodeURIComponent(t + ' (ref: ' + s + ')');
+            }, true);
+          })();
+        ` }} />
         {/* Meta Pixel -- ID dari CMS Web MGM > Settings (hanya angka, dibersihkan spy aman disisipkan ke script) */}
         {metaPixelId && (
           <>
