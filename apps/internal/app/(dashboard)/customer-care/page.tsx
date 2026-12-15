@@ -396,6 +396,8 @@ export default function CustomerCarePage() {
   const [exchangeHonorBaru, setExchangeHonorBaru] = useState('');
   const [exchangeUangCutiBaru, setExchangeUangCutiBaru] = useState('');
   const [exchangeBiayaTransport, setExchangeBiayaTransport] = useState('');
+  const [exchangeTanggal, setExchangeTanggal] = useState(''); // kosong = hari ini
+  const hariIni = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD waktu lokal
   const [savingExchange, setSavingExchange] = useState(false);
   const [downloadingAdendumId, setDownloadingAdendumId] = useState<number|null>(null);
   const [tagihingTransportId, setTagihingTransportId] = useState<number|null>(null);
@@ -634,6 +636,15 @@ export default function CustomerCarePage() {
     }).catch(() => setExchangeList([])).finally(() => setLoadingExchangeList(false));
   };
 
+  // koreksi tanggal exchange yg telat diinput
+  const handleUbahTanggalExchange = async (item: any, tgl: string) => {
+    if (!tgl || !confirm('Ubah tanggal exchange ' + (item.nomor||'') + ' menjadi ' + new Date(tgl).toLocaleDateString('id-ID') + '?')) return;
+    try {
+      await apiClient.patch('/internal/cc/leads-exchange/'+item.id+'/tanggal', { exchanged_at: tgl });
+      fetchExchangeList();
+    } catch (err: any) { alert(err.response?.data?.message || 'Gagal mengubah tanggal exchange'); }
+  };
+
   const handleLogExchange = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!exchangeTarget) return;
@@ -645,13 +656,14 @@ export default function CustomerCarePage() {
         honor_mitra_baru: exchangeHonorBaru || undefined,
         uang_cuti_mitra_baru: exchangeUangCutiBaru || undefined,
         biaya_transport: exchangeBiayaTransport || 0,
+        exchanged_at: exchangeTanggal || undefined,
       });
       setExchangeTarget(null);
       setExchangeMitraId('');
       setExchangeAlasan('');
       setExchangeHonorBaru('');
       setExchangeUangCutiBaru('');
-      setExchangeBiayaTransport('');
+      setExchangeBiayaTransport(''); setExchangeTanggal('');
       fetchDealLeads();
       fetchExchangeList();
     } catch (err: any) { alert(err.response?.data?.message || 'Gagal mencatat Exchange'); }
@@ -670,7 +682,7 @@ export default function CustomerCarePage() {
       setExchangeAlasan('');
       setExchangeHonorBaru('');
       setExchangeUangCutiBaru('');
-      setExchangeBiayaTransport('');
+      setExchangeBiayaTransport(''); setExchangeTanggal('');
       fetchLeadsList();
       fetchLeadsSummary();
       const newLead = r.data?.data;
@@ -1369,7 +1381,13 @@ export default function CustomerCarePage() {
                         <td style={{ padding:'12px 16px', fontSize:'12px', color:'var(--text2)' }}>{item.mitra_lama?.user?.name || '-'}</td>
                         <td style={{ padding:'12px 16px', fontSize:'12px', color:'var(--text2)' }}>{item.mitra_baru?.user?.name || '-'}</td>
                         <td style={{ padding:'12px 16px', fontSize:'12px', color:'var(--text2)', maxWidth:'200px', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{item.alasan||'-'}</td>
-                        <td style={{ padding:'12px 16px', fontSize:'12px', color:'var(--text2)' }}>{item.exchanged_at ? new Date(item.exchanged_at).toLocaleDateString('id-ID') : '-'}</td>
+                        <td style={{ padding:'12px 16px', fontSize:'12px', color:'var(--text2)' }}>
+                          <input type="date" title="Klik untuk koreksi tanggal exchange" max={hariIni()}
+                            key={item.exchanged_at || 'kosong'}
+                            defaultValue={item.exchanged_at ? new Date(item.exchanged_at).toLocaleDateString('en-CA') : ''}
+                            onBlur={e => { const lama = item.exchanged_at ? new Date(item.exchanged_at).toLocaleDateString('en-CA') : ''; if (e.target.value !== lama) handleUbahTanggalExchange(item, e.target.value).then(() => { e.target.value = lama; }); }}
+                            style={{ background:'transparent', border:'1px solid var(--border)', borderRadius:'6px', padding:'3px 6px', fontSize:'12px', color:'var(--text2)' }} />
+                        </td>
                         <td style={{ padding:'12px 16px', fontSize:'12px' }}>
                           <button onClick={() => handleDownloadAdendum(item.id, item.nomor_adendum)} disabled={downloadingAdendumId === item.id}
                             style={{ display:'flex', alignItems:'center', gap:'4px', padding:'5px 8px', background:'rgba(59,130,246,0.1)', border:'1px solid rgba(59,130,246,0.2)', borderRadius:'8px', color:'#3b82f6', fontSize:'11px', fontWeight:600, cursor: downloadingAdendumId === item.id ? 'not-allowed' : 'pointer', opacity: downloadingAdendumId === item.id ? 0.6 : 1 }}>
@@ -2071,7 +2089,7 @@ export default function CustomerCarePage() {
           <div style={{ background:'var(--bg2)', border:'1px solid var(--border)', borderRadius:'24px', width:'100%', maxWidth:'420px', padding:'24px' }}>
             <div style={{ display:'flex', justifyContent:'space-between', marginBottom:'20px' }}>
               <h2 style={{ fontSize:'17px', fontWeight:700, color:'var(--text)' }}>Exchange Mitra — {exchangeTarget.nama_leads}</h2>
-              <button onClick={() => { setExchangeTarget(null); setExchangeMitraId(''); setExchangeAlasan(''); setExchangeHonorBaru(''); setExchangeUangCutiBaru(''); setExchangeBiayaTransport(''); }} style={{ background:'var(--glass)', border:'1px solid var(--border)', borderRadius:'10px', padding:'7px', cursor:'pointer', color:'var(--text2)', display:'flex' }}><X size={16}/></button>
+              <button onClick={() => { setExchangeTarget(null); setExchangeMitraId(''); setExchangeAlasan(''); setExchangeHonorBaru(''); setExchangeUangCutiBaru(''); setExchangeBiayaTransport(''); setExchangeTanggal(''); }} style={{ background:'var(--glass)', border:'1px solid var(--border)', borderRadius:'10px', padding:'7px', cursor:'pointer', color:'var(--text2)', display:'flex' }}><X size={16}/></button>
             </div>
             <p style={{ color:'var(--text3)', fontSize:'12px', marginBottom:'14px' }}>
               Mitra saat ini: <strong style={{color:'var(--text2)'}}>{exchangeTarget.mitra?.user?.name || 'Belum assign'}</strong>
@@ -2105,8 +2123,12 @@ export default function CustomerCarePage() {
                 <label style={{ color:'var(--text2)', fontSize:'12px', fontWeight:500, display:'block', marginBottom:'5px' }}>Biaya Transportasi Mitra Pengganti</label>
                 <input type="number" min="0" value={exchangeBiayaTransport} onChange={e => setExchangeBiayaTransport(e.target.value)} style={inp} placeholder="0" />
               </div>
+              <div>
+                <label style={{ color:'var(--text2)', fontSize:'12px', fontWeight:500, display:'block', marginBottom:'5px' }}>Tanggal Exchange <span style={{ color:'var(--text3)', fontWeight:400 }}>(isi tgl mitra benar-benar diganti kalau telat input)</span></label>
+                <input type="date" required max={hariIni()} value={exchangeTanggal || hariIni()} onChange={e => setExchangeTanggal(e.target.value)} style={inp} />
+              </div>
               <div style={{ display:'flex', gap:'10px' }}>
-                <button type="button" onClick={() => { setExchangeTarget(null); setExchangeMitraId(''); setExchangeAlasan(''); setExchangeHonorBaru(''); setExchangeUangCutiBaru(''); setExchangeBiayaTransport(''); }} style={{ flex:1, padding:'10px', background:'var(--glass)', border:'1px solid var(--border)', borderRadius:'12px', color:'var(--text2)', fontWeight:600, fontSize:'13px', cursor:'pointer' }}>Batal</button>
+                <button type="button" onClick={() => { setExchangeTarget(null); setExchangeMitraId(''); setExchangeAlasan(''); setExchangeHonorBaru(''); setExchangeUangCutiBaru(''); setExchangeBiayaTransport(''); setExchangeTanggal(''); }} style={{ flex:1, padding:'10px', background:'var(--glass)', border:'1px solid var(--border)', borderRadius:'12px', color:'var(--text2)', fontWeight:600, fontSize:'13px', cursor:'pointer' }}>Batal</button>
                 <button type="submit" disabled={savingExchange} style={{ flex:2, padding:'10px', background:'linear-gradient(135deg, #8b5cf6, #7c3aed)', border:'none', borderRadius:'12px', color:'white', fontWeight:700, fontSize:'13px', cursor:'pointer' }}>
                   {savingExchange ? 'Menyimpan...' : 'Catat Exchange'}
                 </button>
