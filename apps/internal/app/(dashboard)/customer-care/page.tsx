@@ -47,7 +47,8 @@ const REFERENSI_SUB_OPTIONS: Record<string, string[]> = {
 // Tier dari gaji mitra per bulan: [level, batas bawah, keterangan]. Samakan dgn GAJI_TIER di API (IsiTierDariGaji.php)
 const GAJI_TIER: Record<string, [string, number, string][]> = {
   'Perawat Medis': [['Senior', 6000000, 'Gaji 6 jt ke atas'], ['Medium', 5000000, 'Gaji 5 - 6 jt'], ['Junior', 4000000, 'Gaji 4 - 5 jt']],
-  'Caregiver': [['Senior', 4000000, 'Gaji 4 - 5 jt'], ['Medium', 3500000, 'Gaji 3,5 - 4 jt'], ['Junior', 3000000, 'Gaji 3 - 3,5 jt']],
+  'Perawat Jiwa': [['Senior', 6000000, 'Gaji 6 jt ke atas'], ['Medium', 5000000, 'Gaji 5 - 6 jt'], ['Junior', 4000000, 'Gaji 4 - 5 jt']],
+  'Caregiver': [['Senior', 4000000, 'Gaji 4 jt ke atas'], ['Medium', 3500000, 'Gaji 3,5 - 4 jt'], ['Junior', 3000000, 'Gaji 3 - 3,5 jt']],
 };
 const ketGajiTier = (layanan: string, tier: string) =>
   (tier || '').endsWith('Bulanan') ? GAJI_TIER[layanan]?.find(([level]) => tier.startsWith(level))?.[2] : undefined;
