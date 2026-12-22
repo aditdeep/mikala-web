@@ -44,6 +44,14 @@ const REFERENSI_SUB_OPTIONS: Record<string, string[]> = {
 };
 
 // Status tampilan: Deal yang sudah pernah Exchange ditampilkan sebagai "Exchange" (sesuai dokumen)
+// Tier dari gaji mitra per bulan: [level, batas bawah, keterangan]. Samakan dgn GAJI_TIER di API (IsiTierDariGaji.php)
+const GAJI_TIER: Record<string, [string, number, string][]> = {
+  'Perawat Medis': [['Senior', 6000000, 'Gaji 6 jt ke atas'], ['Medium', 5000000, 'Gaji 5 - 6 jt'], ['Junior', 4000000, 'Gaji 4 - 5 jt']],
+  'Caregiver': [['Senior', 4000000, 'Gaji 4 - 5 jt'], ['Medium', 3500000, 'Gaji 3,5 - 4 jt'], ['Junior', 3000000, 'Gaji 3 - 3,5 jt']],
+};
+const ketGajiTier = (layanan: string, tier: string) =>
+  (tier || '').endsWith('Bulanan') ? GAJI_TIER[layanan]?.find(([level]) => tier.startsWith(level))?.[2] : undefined;
+
 function getLeadStatusDisplay(item: any) {
   if (item.status === 1 && (item.exchanges_count > 0)) {
     return { label:'Exchange', color:'#8b5cf6', bg:'rgba(139,92,246,0.15)', border:'rgba(139,92,246,0.3)', icon: Repeat };
@@ -555,6 +563,17 @@ export default function CustomerCarePage() {
       const parsed = typeof l.tier_data === 'string' ? JSON.parse(l.tier_data) : l.tier_data;
       return Array.isArray(parsed) ? parsed : [];
     } catch { return []; }
+  };
+
+  // Tier bulanan otomatis dari Honor Mitra; tier Harian (honor per hari) & gaji di luar rentang tidak diubah
+  const isiTierDariGaji = (f: any) => {
+    if ((f.tier_nama || '').endsWith('Harian')) return f;
+    const l = cmsLayananList.find((x: any) => String(x.id) === String(f.cms_layanan_id));
+    const level = GAJI_TIER[l?.nama]?.find(([, min]) => Number(f.honor_mitra) >= min)?.[0];
+    const t = level && getTiersFor(f.cms_layanan_id).find((x: any) => x.frekuensi === 'Bulanan' && x.nama.startsWith(level));
+    if (!t) return f;
+    const tier = `${t.nama} - ${t.frekuensi}`;
+    return { ...f, tier_nama: tier, jasa_disetujui: `${l.nama} - ${tier}` };
   };
 
   const handleCreateLead = async (e: React.FormEvent) => {
@@ -1163,7 +1182,10 @@ export default function CustomerCarePage() {
                     <tr key={pg.offset + i} style={{ borderBottom:'1px solid var(--border)' }}>
                       <td style={{ padding:'12px 16px', fontSize:'12px', color:'var(--text3)', fontWeight:600 }}>{pg.offset + i + 1}</td>
                       <td style={{ padding:'12px 16px', fontSize:'13px', fontWeight:600, color: row.mode === 'tanpa_layanan' ? '#f59e0b' : 'var(--text)', fontStyle: row.mode === 'tanpa_layanan' ? 'italic' : 'normal' }}>{row.layanan_nama}</td>
-                      <td style={{ padding:'12px 16px', fontSize:'12px', color: row.mode === 'tanpa_tier' ? '#f59e0b' : 'var(--text2)', fontStyle: row.mode === 'tanpa_tier' ? 'italic' : 'normal' }}>{row.tier_nama || '-'}</td>
+                      <td style={{ padding:'12px 16px', fontSize:'12px', color: row.mode === 'tanpa_tier' ? '#f59e0b' : 'var(--text2)', fontStyle: row.mode === 'tanpa_tier' ? 'italic' : 'normal' }}>
+                        {row.tier_nama || '-'}
+                        {ketGajiTier(row.layanan_nama, row.tier_nama) && <span style={{ display:'block', fontSize:'11px', color:'var(--text3)' }}>{ketGajiTier(row.layanan_nama, row.tier_nama)}</span>}
+                      </td>
                       <td style={{ padding:'12px 16px', fontSize:'12px', color:'var(--text2)' }}>{row.leads}</td>
                       <td style={{ padding:'12px 16px', fontSize:'12px', color:'#10b981', fontWeight:600 }}>{row.deal}</td>
                       <td style={{ padding:'12px 16px', fontSize:'12px', color:'#ef4444', fontWeight:600 }}>{row.loss}</td>
@@ -1940,7 +1962,7 @@ export default function CustomerCarePage() {
                   <select value={dealForm.cms_layanan_id} onChange={e => {
                     const val = e.target.value;
                     const l = cmsLayananList.find((x: any) => String(x.id) === String(val));
-                    setDealForm(f => ({ ...f, cms_layanan_id: val, tier_nama: '', jasa_disetujui: l?.nama || '' }));
+                    setDealForm(f => isiTierDariGaji({ ...f, cms_layanan_id: val, tier_nama: '', jasa_disetujui: l?.nama || '' }));
                   }} style={inp}>
                     <option value="">-- Pilih Jenis Layanan --</option>
                     {cmsLayananList.map((l: any) => <option key={l.id} value={l.id}>{l.nama}</option>)}
@@ -1986,7 +2008,8 @@ export default function CustomerCarePage() {
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'12px' }}>
                 <div>
                   <label style={{ color:'var(--text2)', fontSize:'12px', fontWeight:500, display:'block', marginBottom:'5px' }}>Honor Mitra <span style={{fontWeight:400, color:'var(--text3)'}}>(Gaji)</span></label>
-                  <input value={dealForm.honor_mitra} onChange={e => setDealForm(f => ({ ...f, honor_mitra: e.target.value }))} style={inp} placeholder="Rp" />
+                  <input value={dealForm.honor_mitra} onChange={e => setDealForm(f => isiTierDariGaji({ ...f, honor_mitra: e.target.value }))} style={inp} placeholder="Rp" />
+                  {dealForm.tier_nama && <p style={{ fontSize:'11px', color:'var(--text3)', marginTop:'4px' }}>Tier: {dealForm.tier_nama}</p>}
                 </div>
                 <div>
                   <label style={{ color:'var(--text2)', fontSize:'12px', fontWeight:500, display:'block', marginBottom:'5px' }}>Manajemen Fee</label>
