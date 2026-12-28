@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, RefreshControl, KeyboardAvoidingView, Platform,
+  View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, RefreshControl, KeyboardAvoidingView, Platform, Linking,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -196,10 +196,19 @@ export default function ProfileScreen() {
         </TouchableOpacity>
 
         <TouchableOpacity onPress={() => router.push('/(app)/privacy-policy')} activeOpacity={0.7}
-          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.glassBorder, borderRadius: 14, padding: 15, marginBottom: 16 }}>
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.glassBorder, borderRadius: 14, padding: 15, marginBottom: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Ionicons name="shield-checkmark-outline" size={18} color={colors.text2} />
             <Text style={{ color: colors.text, fontSize: 14, fontWeight: '600' }}>Kebijakan Privasi</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.text3} />
+        </TouchableOpacity>
+
+        <TouchableOpacity onPress={() => Linking.openURL('https://mikalaglobalmedika.com/hapus-akun')} activeOpacity={0.7}
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.glassBorder, borderRadius: 14, padding: 15, marginBottom: 16 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Ionicons name="trash-outline" size={18} color={colors.text2} />
+            <Text style={{ color: colors.text, fontSize: 14, fontWeight: '600' }}>Hapus Akun</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.text3} />
         </TouchableOpacity>
