@@ -1,5 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, TextInput,
   StyleSheet, ActivityIndicator, Alert, RefreshControl, Image, KeyboardAvoidingView, Platform, Linking,
@@ -21,13 +20,12 @@ const makeStyles = (colors: any) => StyleSheet.create({
   logoutBtn:    { flexDirection:'row', alignItems:'center', justifyContent:'center', gap:8, backgroundColor:'rgba(239,68,68,0.08)', borderWidth:1, borderColor:'rgba(239,68,68,0.25)', borderRadius:16, padding:16 },
 });
 
-export default function ProfileScreen() {
-  const { isDark, colors } = useTheme();
-  const s = makeStyles(colors);
-  const grad: [string, string] = isDark ? ['#1a0f2e','#0f0f1a'] : ['#ede9fe','#f8f9fa'];
-
-  // Field component (akses colors via closure)
-  const Field = ({ label, value, onChangeText, placeholder, secure, keyboard, multiline, editable = true }: any) => (
+// Di luar ProfileScreen: kalau didefinisikan di dalam, semua input dibuat ulang tiap render
+// (tab Profil berat, ketikan hilang saat pilih jenis kelamin).
+function Field({ label, value, onChangeText, placeholder, secure, keyboard, multiline, editable = true }: any) {
+  const { colors } = useTheme();
+  const s = useMemo(() => makeStyles(colors), [colors]);
+  return (
     <View style={{ marginBottom: 14 }}>
       <Text style={s.label}>{label}</Text>
       <TextInput
@@ -47,6 +45,12 @@ export default function ProfileScreen() {
       />
     </View>
   );
+}
+
+export default function ProfileScreen() {
+  const { isDark, colors } = useTheme();
+  const s = useMemo(() => makeStyles(colors), [colors]);
+  const grad: [string, string] = isDark ? ['#1a0f2e','#0f0f1a'] : ['#ede9fe','#f8f9fa'];
 
   const [user, setUser]       = useState<any>(null);
   const [mitra, setMitra]     = useState<any>(null);
@@ -58,7 +62,7 @@ export default function ProfileScreen() {
   const [editing, setEditing] = useState(false);
   const [fotoUrl, setFotoUrl] = useState('');
 
-  const form = {
+  const form = useRef({
     name:         { current: '' },
     phone:        { current: '' },
     alamat:       { current: '' },
@@ -77,14 +81,20 @@ export default function ProfileScreen() {
     currentPass:  { current: '' },
     newPass:      { current: '' },
     confirmPass:  { current: '' },
-  };
+  }).current;
 
   const [jenisKelamin, setJenisKelamin] = useState('');
   const [formKey, setFormKey] = useState(0);
   const [initialValues, setInitialValues] = useState<any>({});
 
   useEffect(() => { loadProfile(); }, []);
-  useFocusEffect(useCallback(() => { loadProfile(); }, []));
+
+  // isi form = nilai tersimpan; password selalu dikosongkan
+  const resetForm = (vals: any) => {
+    Object.entries(form).forEach(([k, f]) => { f.current = vals[k] || ''; });
+    setJenisKelamin(vals.jenisKelamin || '');
+    setFormKey(k => k + 1);
+  };
 
   const loadProfile = async () => {
     try {
@@ -92,7 +102,6 @@ export default function ProfileScreen() {
       const { user: u, mitra: m, stats: st } = res.data.data;
       setUser(u); setMitra(m); setStats(st);
       setFotoUrl(m?.foto_url || '');
-      setJenisKelamin(m?.jenis_kelamin || '');
       const vals = {
         name:         u?.name || '',
         phone:        u?.phone || '',
@@ -113,10 +122,7 @@ export default function ProfileScreen() {
         jenisKelamin: m?.jenis_kelamin || '',
       };
       setInitialValues(vals);
-      Object.entries(vals).forEach(([k,v]) => {
-        if (form[k as keyof typeof form]) form[k as keyof typeof form].current = v as string;
-      });
-      setFormKey(prev => prev + 1);
+      resetForm(vals);
     } catch (e) { console.log('Profile error:', e); }
     setLoading(false); setRefreshing(false);
   };
@@ -165,6 +171,7 @@ export default function ProfileScreen() {
 
       const res = await api.patch('/mitra/profile', payload);
       if (res.data.success !== false) {
+        setEditing(false);
         Alert.alert('✅ Berhasil', 'Profil berhasil disimpan', [{ text: 'OK', onPress: loadProfile }]);
       } else {
         Alert.alert('Error', res.data.message || 'Gagal menyimpan');
@@ -246,18 +253,18 @@ export default function ProfileScreen() {
                   </TouchableOpacity>
                 ) : (
                   <View style={{ flexDirection:'row', gap:8 }}>
-                    <TouchableOpacity onPress={()=>{ setEditing(false); setFormKey(k=>k+1); }} style={{ paddingVertical:7, paddingHorizontal:12, borderRadius:10, backgroundColor:colors.glass, borderWidth:1, borderColor:colors.glassBorder }}>
+                    <TouchableOpacity onPress={()=>{ setEditing(false); resetForm(initialValues); }} style={{ paddingVertical:7, paddingHorizontal:12, borderRadius:10, backgroundColor:colors.glass, borderWidth:1, borderColor:colors.glassBorder }}>
                       <Text style={{ color:colors.text3, fontSize:13, fontWeight:'600' }}>Batal</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity disabled={saving} onPress={async()=>{ await handleSave(); setEditing(false); }} style={{ paddingVertical:7, paddingHorizontal:12, borderRadius:10, backgroundColor:colors.primary }}>
+                    <TouchableOpacity disabled={saving} onPress={handleSave} style={{ paddingVertical:7, paddingHorizontal:12, borderRadius:10, backgroundColor:colors.primary }}>
                       <Text style={{ color:'white', fontSize:13, fontWeight:'700' }}>{saving ? '...' : '💾 Simpan'}</Text>
                     </TouchableOpacity>
                   </View>
                 )}
               </View>
-              <Field label="Nama Lengkap" value={initialValues.name} onChangeText={(v:string)=>form.name.current=v} placeholder="Nama lengkap" editable={editing}/>
-              <Field label="Nomor HP" value={initialValues.phone} onChangeText={(v:string)=>form.phone.current=v} placeholder="08xx" keyboard="phone-pad" editable={editing}/>
-              <Field label="Tanggal Lahir" value={initialValues.tglLahir} onChangeText={(v:string)=>form.tglLahir.current=v} placeholder="YYYY-MM-DD" editable={editing}/>
+              <Field label="Nama Lengkap" value={form.name.current} onChangeText={(v:string)=>form.name.current=v} placeholder="Nama lengkap" editable={editing}/>
+              <Field label="Nomor HP" value={form.phone.current} onChangeText={(v:string)=>form.phone.current=v} placeholder="08xx" keyboard="phone-pad" editable={editing}/>
+              <Field label="Tanggal Lahir" value={form.tglLahir.current} onChangeText={(v:string)=>form.tglLahir.current=v} placeholder="YYYY-MM-DD" editable={editing}/>
               <Text style={s.label}>Jenis Kelamin</Text>
               <View style={{ flexDirection:'row', gap:10, marginBottom:14 }}>
                 {[['L','Laki-laki'],['P','Perempuan']].map(([val,lbl])=>(
@@ -269,14 +276,14 @@ export default function ProfileScreen() {
                   </TouchableOpacity>
                 ))}
               </View>
-              <Field label="Alamat (jalan, nomor, RT/RW)" value={initialValues.alamat} onChangeText={(v:string)=>form.alamat.current=v} placeholder="Jl. ... No. ..., RT/RW" editable={editing}/>
-              <Field label="Kelurahan / Desa" value={initialValues.kelurahan} onChangeText={(v:string)=>form.kelurahan.current=v} placeholder="Kelurahan / Desa" editable={editing}/>
-              <Field label="Kecamatan" value={initialValues.kecamatan} onChangeText={(v:string)=>form.kecamatan.current=v} placeholder="Kecamatan" editable={editing}/>
-              <Field label="Kota" value={initialValues.kota} onChangeText={(v:string)=>form.kota.current=v} placeholder="Kota" editable={editing}/>
-              <Field label="Provinsi" value={initialValues.provinsi} onChangeText={(v:string)=>form.provinsi.current=v} placeholder="Provinsi" editable={editing}/>
-              <Field label="Vaksin" value={initialValues.vaksin} onChangeText={(v:string)=>form.vaksin.current=v} placeholder="Covid, Hepatitis B" editable={editing}/>
-              <Field label="Pendidikan" value={initialValues.pendidikan} onChangeText={(v:string)=>form.pendidikan.current=v} placeholder="D3/S1 Keperawatan..." editable={editing}/>
-              <Field label="Pengalaman" value={initialValues.pengalaman} onChangeText={(v:string)=>form.pengalaman.current=v} placeholder="Pengalaman kerja..." multiline editable={editing}/>
+              <Field label="Alamat (jalan, nomor, RT/RW)" value={form.alamat.current} onChangeText={(v:string)=>form.alamat.current=v} placeholder="Jl. ... No. ..., RT/RW" editable={editing}/>
+              <Field label="Kelurahan / Desa" value={form.kelurahan.current} onChangeText={(v:string)=>form.kelurahan.current=v} placeholder="Kelurahan / Desa" editable={editing}/>
+              <Field label="Kecamatan" value={form.kecamatan.current} onChangeText={(v:string)=>form.kecamatan.current=v} placeholder="Kecamatan" editable={editing}/>
+              <Field label="Kota" value={form.kota.current} onChangeText={(v:string)=>form.kota.current=v} placeholder="Kota" editable={editing}/>
+              <Field label="Provinsi" value={form.provinsi.current} onChangeText={(v:string)=>form.provinsi.current=v} placeholder="Provinsi" editable={editing}/>
+              <Field label="Vaksin" value={form.vaksin.current} onChangeText={(v:string)=>form.vaksin.current=v} placeholder="Covid, Hepatitis B" editable={editing}/>
+              <Field label="Pendidikan" value={form.pendidikan.current} onChangeText={(v:string)=>form.pendidikan.current=v} placeholder="D3/S1 Keperawatan..." editable={editing}/>
+              <Field label="Pengalaman" value={form.pengalaman.current} onChangeText={(v:string)=>form.pengalaman.current=v} placeholder="Pengalaman kerja..." multiline editable={editing}/>
             </>}
 
             {activeTab === 'bank' && <>
@@ -288,10 +295,10 @@ export default function ProfileScreen() {
                   </TouchableOpacity>
                 ) : (
                   <View style={{ flexDirection:'row', gap:8 }}>
-                    <TouchableOpacity onPress={()=>{ setEditing(false); setFormKey(k=>k+1); }} style={{ paddingVertical:7, paddingHorizontal:12, borderRadius:10, backgroundColor:colors.glass, borderWidth:1, borderColor:colors.glassBorder }}>
+                    <TouchableOpacity onPress={()=>{ setEditing(false); resetForm(initialValues); }} style={{ paddingVertical:7, paddingHorizontal:12, borderRadius:10, backgroundColor:colors.glass, borderWidth:1, borderColor:colors.glassBorder }}>
                       <Text style={{ color:colors.text3, fontSize:13, fontWeight:'600' }}>Batal</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity disabled={saving} onPress={async()=>{ await handleSave(); setEditing(false); }} style={{ paddingVertical:7, paddingHorizontal:12, borderRadius:10, backgroundColor:colors.primary }}>
+                    <TouchableOpacity disabled={saving} onPress={handleSave} style={{ paddingVertical:7, paddingHorizontal:12, borderRadius:10, backgroundColor:colors.primary }}>
                       <Text style={{ color:'white', fontSize:13, fontWeight:'700' }}>{saving ? '...' : '💾 Simpan'}</Text>
                     </TouchableOpacity>
                   </View>
@@ -301,16 +308,16 @@ export default function ProfileScreen() {
                 <Ionicons name="information-circle" size={16} color={colors.warning}/>
                 <Text style={{ color:colors.warning, fontSize:12, flex:1 }}>Data rekening untuk pembayaran gaji dan kredit</Text>
               </View>
-              <Field label="Nama Bank" value={initialValues.bankName} onChangeText={(v:string)=>form.bankName.current=v} placeholder="BCA / BRI / Mandiri..." editable={editing}/>
-              <Field label="Nomor Rekening" value={initialValues.bankAcc} onChangeText={(v:string)=>form.bankAcc.current=v} placeholder="Nomor rekening" keyboard="number-pad" editable={editing}/>
-              <Field label="Nama Pemilik Rekening" value={initialValues.bankAccName} onChangeText={(v:string)=>form.bankAccName.current=v} placeholder="Sesuai buku tabungan" editable={editing}/>
+              <Field label="Nama Bank" value={form.bankName.current} onChangeText={(v:string)=>form.bankName.current=v} placeholder="BCA / BRI / Mandiri..." editable={editing}/>
+              <Field label="Nomor Rekening" value={form.bankAcc.current} onChangeText={(v:string)=>form.bankAcc.current=v} placeholder="Nomor rekening" keyboard="number-pad" editable={editing}/>
+              <Field label="Nama Pemilik Rekening" value={form.bankAccName.current} onChangeText={(v:string)=>form.bankAccName.current=v} placeholder="Sesuai buku tabungan" editable={editing}/>
             </>}
 
             {activeTab === 'password' && <>
               <Text style={s.sectionTitle}>Ganti Password</Text>
-              <Field label="Password Saat Ini" value="" onChangeText={(v:string)=>form.currentPass.current=v} placeholder="••••••••" secure/>
-              <Field label="Password Baru" value="" onChangeText={(v:string)=>form.newPass.current=v} placeholder="Min. 8 karakter" secure/>
-              <Field label="Konfirmasi Password Baru" value="" onChangeText={(v:string)=>form.confirmPass.current=v} placeholder="Ulangi password baru" secure/>
+              <Field label="Password Saat Ini" value={form.currentPass.current} onChangeText={(v:string)=>form.currentPass.current=v} placeholder="••••••••" secure/>
+              <Field label="Password Baru" value={form.newPass.current} onChangeText={(v:string)=>form.newPass.current=v} placeholder="Min. 8 karakter" secure/>
+              <Field label="Konfirmasi Password Baru" value={form.confirmPass.current} onChangeText={(v:string)=>form.confirmPass.current=v} placeholder="Ulangi password baru" secure/>
             </>}
 
             {(activeTab === 'password' || editing) && (

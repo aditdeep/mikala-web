@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Linking } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -32,7 +32,6 @@ export default function JobsScreen() {
 
   const grad: [string, string] = isDark ? ['#1a0f2e','#0f0f1a'] : ['#ede9fe','#f8f9fa'];
 
-  useEffect(() => { loadJobs(); }, []);
   useFocusEffect(useCallback(() => { loadJobs(); }, []));
 
   const loadJobs = async () => {

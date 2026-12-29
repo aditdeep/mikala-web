@@ -1,11 +1,8 @@
-import { useEffect, useState } from 'react';
 import { Tabs } from 'expo-router';
 import { View, Text, StyleSheet } from 'react-native';
-import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../lib/ThemeContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import api from '../../lib/api';
 
 function TabIcon({ name, color, label, focused, badge }: any) {
   return (
@@ -28,19 +25,6 @@ function TabIcon({ name, color, label, focused, badge }: any) {
 export default function AppLayout() {
   const { isDark } = useTheme();
   const insets = useSafeAreaInsets();
-  const [unread, setUnread] = useState(0);
-
-  useEffect(() => {
-    const fetchUnread = async () => {
-      try {
-        const res = await api.get('/mitra/notifikasi');
-        setUnread(res.data?.unread_count || 0);
-      } catch {}
-    };
-    fetchUnread();
-    const interval = setInterval(fetchUnread, 30000);
-    return () => clearInterval(interval);
-  }, []);
 
   return (
     <Tabs
@@ -51,13 +35,10 @@ export default function AppLayout() {
         tabBarShowLabel: false,
         tabBarActiveTintColor: '#7c3aed',
         tabBarInactiveTintColor: isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.35)',
+        // Tanpa efek blur: BlurView (dimezisBlurView) di Android menahan layar di belakangnya
+        // tidak digambar ulang -> ganti Dark/Light telat & pindah menu berat. Sama spt apps Klien.
         tabBarBackground: () => (
-          <BlurView
-            intensity={isDark ? 40 : 60}
-            tint={isDark ? 'dark' : 'light'}
-            experimentalBlurMethod="dimezisBlurView"
-            style={[StyleSheet.absoluteFill, { borderRadius: 28, overflow: 'hidden' }]}
-          />
+          <View style={[StyleSheet.absoluteFill, { borderRadius: 28, backgroundColor: isDark ? 'rgba(20,15,40,0.92)' : 'rgba(255,255,255,0.95)' }]} />
         ),
         tabBarStyle: {
           position: 'absolute',

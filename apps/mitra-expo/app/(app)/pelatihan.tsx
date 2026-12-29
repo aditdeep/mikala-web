@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Modal } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -32,7 +32,6 @@ export default function PelatihanScreen() {
   const [expanded, setExpanded] = useState<string[]>(['Dasar','PHC']);
   const [showSertifikat, setShowSertifikat] = useState(false);
 
-  useEffect(() => { loadData(); }, []);
   useFocusEffect(useCallback(() => { loadData(); }, []));
 
   const loadData = async () => {

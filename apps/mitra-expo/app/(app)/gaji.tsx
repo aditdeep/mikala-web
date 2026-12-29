@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { useFocusEffect } from 'expo-router';
 import {
   View, Text, ScrollView, TouchableOpacity, ActivityIndicator,
@@ -32,7 +32,6 @@ export default function GajiScreen() {
   const [kasbonKeperluan, setKasbonKeperluan] = useState('');
   const [submitting, setSubmitting]           = useState(false);
 
-  useEffect(() => { loadAll(); }, []);
   useFocusEffect(useCallback(() => { loadAll(); }, []));
 
   const loadAll = async () => {

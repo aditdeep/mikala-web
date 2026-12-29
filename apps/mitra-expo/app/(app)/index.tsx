@@ -8,9 +8,7 @@ import api from '../../lib/api';
 import { authService } from '../../lib/auth';
 
 export default function HomeScreen() {
-  const { isDark, colors, toggleTheme, themeVersion } = useTheme();
-  const [, _forceTick] = useState(0);
-  useEffect(() => { _forceTick(t => t + 1); }, [themeVersion]);
+  const { isDark, colors, toggleTheme } = useTheme();
   const [user, setUser]       = useState<any>(null);
   const [rekrutmen, setRekrutmen] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -26,8 +24,6 @@ export default function HomeScreen() {
       let r = await api.get('/mitra/status-rekrutmen').catch(()=>null);
       if (!r) { await new Promise(res=>setTimeout(res,1500)); r = await api.get('/mitra/status-rekrutmen').catch(()=>null); }
       if (r?.data?.data) setRekrutmen(r.data.data);
-      const n = await api.get('/mitra/notifikasi').catch(()=>null);
-      setUnread(n?.data?.unread_count || 0);
     } catch {}
     setLoading(false); setRefreshing(false);
   };
@@ -45,8 +41,8 @@ export default function HomeScreen() {
   if (loading) return <View style={{flex:1,backgroundColor:colors.bg,justifyContent:'center',alignItems:'center'}}><ActivityIndicator size="large" color={colors.primary}/></View>;
 
   return (
-    <ScrollView key={themeVersion} style={{flex:1,backgroundColor:colors.bg}}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);loadData();}} tintColor={colors.primary}/>}>
+    <ScrollView style={{flex:1,backgroundColor:colors.bg}}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);loadData();fetchUnread();}} tintColor={colors.primary}/>}>
       <LinearGradient colors={isDark ? ['#1a0f2e','#0f0f1a'] : ['#ede9fe','#f8f9fa']} style={{padding:20,paddingTop:56}}>
         <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:20}}>
           <View>
