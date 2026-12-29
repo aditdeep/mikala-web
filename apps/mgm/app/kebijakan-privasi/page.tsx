@@ -14,14 +14,14 @@ export default function KebijakanPrivasiPage() {
     <LegalPage
       judul="Kebijakan Privasi"
       ringkas="Bagaimana PT. Mikala Global Medika mengumpulkan, menggunakan, dan melindungi data pribadi Anda."
-      diperbarui="19 Oktober 2026"
+      diperbarui="29 Desember 2026"
       bagian={[
         {
           judul: 'Data yang Kami Kumpulkan',
           isi: (<>
             <p><strong>Klien / penanggung jawab pasien:</strong> nama, nomor HP/WhatsApp, email (opsional), alamat, hubungan dengan pasien, dan nomor identitas untuk keperluan kontrak.</p>
             <p><strong>Pasien:</strong> nama, tanggal lahir, jenis kelamin, alamat layanan, serta data kesehatan seperti kondisi atau diagnosis, riwayat penyakit, alergi, obat rutin, alat medis yang digunakan, dan kontak darurat.</p>
-            <p><strong>Mitra (tenaga kesehatan):</strong> data identitas (nama, NIK, tempat dan tanggal lahir, alamat, agama, status pernikahan), foto, dokumen (KTP, CV, sertifikat), pendidikan dan pengalaman, tinggi dan berat badan, riwayat vaksin, rekening bank, serta data penugasan, gaji, cuti, dan kasbon.</p>
+            <p><strong>Mitra (tenaga kesehatan):</strong> data identitas (nama, NIK, tempat dan tanggal lahir, alamat, agama, status pernikahan), foto, dokumen (KTP, CV, sertifikat), pendidikan dan pengalaman, tinggi dan berat badan, riwayat vaksin, rekening bank, serta data penugasan, gaji, potongan gaji, dan cuti.</p>
             <p><strong>Data teknis:</strong> token notifikasi perangkat (untuk mengirim notifikasi), catatan akses ke server (alamat IP dan waktu akses), dan foto yang Anda unggah melalui kamera atau galeri.</p>
             <p>Aplikasi kami <strong>tidak</strong> mengakses lokasi GPS, daftar kontak, maupun mikrofon perangkat Anda. Izin kamera dan galeri hanya digunakan saat Anda memilih untuk mengunggah foto.</p>
           </>),
