@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../lib/ThemeContext';
 import api from '../../lib/api';
@@ -24,14 +24,15 @@ export default function LayananNewScreen() {
     catatan: '',
   });
 
-  useEffect(() => {
+  // layar tab tidak di-unmount: muat ulang tiap dibuka supaya pasien yg baru ditambah ikut terbaca
+  useFocusEffect(useCallback(() => {
     api.get('/klien/pasien')
       .then((r) => { const d = r.data?.data; setPasienList(Array.isArray(d?.data) ? d.data : Array.isArray(d) ? d : []); })
       .catch(() => {});
     api.get('/cms/layanan')
       .then((r) => setLayananList((r.data?.data || []).filter((l: any) => l.is_active !== false && l.is_active !== 0)))
       .catch(() => {});
-  }, []);
+  }, []));
 
   const set = (k: string, v: string) => setForm((p: any) => ({ ...p, [k]: v }));
 
