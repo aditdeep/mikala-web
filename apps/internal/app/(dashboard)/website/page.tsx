@@ -635,6 +635,7 @@ export default function WebsitePage() {
               { key:'video_title', label:'Judul Video Profil', type:'text' },
               { key:'video_url', label:'URL Video YouTube', type:'text' },
               { key:'google_ads_id', label:'Google Ads Conversion ID (AW-XXXXXXXXX)', type:'text' },
+              { key:'google_ads_wa_label', label:'Label Konversi "Klik WhatsApp" (Google Ads > Tujuan > Konversi, bagian setelah AW-.../)', type:'text' },
               // FIX: sebelumnya cuma ada field Google Ads (AW-), padahal Google Tag Manager
               // (GTM-XXXXXXX) itu produk lain -- container terpisah buat pasang banyak tag
               // sekaligus (GA4, Meta Pixel, dll) tanpa edit kode tiap kali. Ditambah field baru
