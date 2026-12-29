@@ -9,6 +9,18 @@ import api from '../../lib/api';
 const KAT: any = { Dasar: [PINK, 'book'], PHC: [BIRU, 'medkit'] };
 const tgl = (d: any, month: 'short' | 'long' = 'short') => d ? new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month, year: 'numeric' }) : '-';
 
+// Kode kadang ditulis "IV." / " iv" (sama dgn TrainingMateri::normKode di API)
+const norm = (k: any) => String(k || '').trim().replace(/\.+$/, '').trim().toUpperCase();
+/** Daftar rata -> materi besar + semua poin di bawahnya (sub yg induknya hilang tetap tampil sbg materi besar). */
+function kelompokkan(items: any[]): { m: any; sub: any[] }[] {
+  const byKode = new Map(items.map(m => [norm(m.kode), m]));
+  const akar = (m: any) => {
+    for (let i = 0; i < 5; i++) { const p = norm(m.parent_kode) && byKode.get(norm(m.parent_kode)); if (!p || p === m) break; m = p; }
+    return m;
+  };
+  return items.filter(m => akar(m) === m).map(m => ({ m, sub: items.filter(x => x !== m && !x.is_induk && akar(x) === m) }));
+}
+
 function StarRating({ rating, size = 12, color }: { rating: number; size?: number; color: string }) {
   const stars = [];
   for (let i = 1; i <= 5; i++) {
@@ -28,7 +40,8 @@ export default function PelatihanScreen() {
   const [data, setData]         = useState<any>(null);
   const [loading, setLoading]   = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [expanded, setExpanded] = useState<string[]>(['Dasar','PHC']);
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const [bukaSub, setBukaSub] = useState<number | null>(null);
   const [showSertifikat, setShowSertifikat] = useState(false);
 
   useFocusEffect(useCallback(() => { loadData(); }, []));
@@ -54,10 +67,18 @@ export default function PelatihanScreen() {
   const isLulus = statusLulus === 'lulus';
   const isFailed = statusLulus === 'tidak_lulus';
 
+  const detail = (m: any) => m.checked && (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5, marginTop: 2 }}>
+      <Text style={{ color: colors.text3, fontSize: 12 }}>{tgl(m.tanggal_dapat)}{m.pengajar ? ` · ${m.pengajar}` : ''}</Text>
+      {m.rating > 0 && <Ionicons name="star" size={11} color={colors.warning} />}
+      {m.rating > 0 && <Text style={{ color: colors.warning, fontSize: 12, fontWeight: '500' }}>{Number(m.rating).toFixed(1)}</Text>}
+    </View>
+  );
+
   return (
     <Screen>
       <Isi refreshing={refreshing} onRefresh={() => { setRefreshing(true); loadData(); }}>
-        <Judul sub={`${selesai} dari ${total} materi selesai`}>{'Progress\nPelatihan'}</Judul>
+        <Judul sub={`${selesai} dari ${total} poin penilaian selesai`}>{'Progress\nPelatihan'}</Judul>
 
         <Kartu>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
@@ -112,30 +133,43 @@ export default function PelatihanScreen() {
 
         {byKat.map((kat: any) => {
           const isOpen = expanded.includes(kat.kategori);
+          const besar = kelompokkan(kat.materi || []);
           return (
             <Kartu key={kat.kategori} style={{ paddingVertical: 4 }}>
               <TouchableOpacity activeOpacity={0.8} accessibilityRole="button" accessibilityState={{ expanded: isOpen }}
                 onPress={() => setExpanded(prev => prev.includes(kat.kategori) ? prev.filter(k => k !== kat.kategori) : [...prev, kat.kategori])}
                 style={{ flexDirection: 'row', alignItems: 'center', minHeight: 54 }}>
                 <Text style={{ flex: 1, color: colors.text, fontSize: 16, fontWeight: '600' }}>Materi {kat.kategori}</Text>
-                <Text style={{ color: colors.text3, fontSize: 13, marginRight: 8 }}>{kat.selesai}/{kat.total}</Text>
+                <Text style={{ color: colors.text3, fontSize: 13, marginRight: 8 }}>{besar.filter(b => b.m.checked).length}/{besar.length} materi</Text>
                 <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.text3} />
               </TouchableOpacity>
-              {isOpen && (kat.materi || []).map((m: any, i: number) => (
-                <View key={m.id || i} style={{ flexDirection: 'row', gap: 12, paddingVertical: 11, borderTopWidth: 1, borderColor: colors.glassBorder }}>
-                  <Ionicons name={m.checked ? 'checkmark-circle' : 'ellipse-outline'} size={21} color={m.checked ? colors.success : colors.text3} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: m.checked ? colors.text : colors.text2, fontSize: 13.5, lineHeight: 20, fontWeight: '500' }}>{m.nama}</Text>
-                    <Text style={{ color: colors.text3, fontSize: 12 }}>{m.kode}{m.checked ? ` · ${tgl(m.tanggal_dapat)}${m.pengajar ? ` · ${m.pengajar}` : ''}` : ''}</Text>
-                    {m.checked && m.rating > 0 && (
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 }}>
-                        <StarRating rating={m.rating} size={11} color={colors.warning} />
-                        <Text style={{ color: colors.warning, fontSize: 12, fontWeight: '500' }}>{Number(m.rating).toFixed(1)}</Text>
+              {isOpen && besar.map(({ m, sub }) => {
+                const buka = bukaSub === m.id;
+                const beres = sub.filter(x => x.checked).length;
+                return (
+                  <View key={m.id} style={{ borderTopWidth: 1, borderColor: colors.glassBorder }}>
+                    <TouchableOpacity disabled={!sub.length} activeOpacity={0.8} onPress={() => setBukaSub(buka ? null : m.id)}
+                      accessibilityRole={sub.length ? 'button' : 'text'} accessibilityState={sub.length ? { expanded: buka } : undefined}
+                      style={{ flexDirection: 'row', gap: 12, paddingVertical: 12 }}>
+                      <Ionicons name={m.checked ? 'checkmark-circle' : 'ellipse-outline'} size={21} color={m.checked ? colors.success : colors.text3} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ color: m.checked ? colors.text : colors.text2, fontSize: 13.5, lineHeight: 20, fontWeight: '500' }}>{m.nama}</Text>
+                        {sub.length > 0 ? <Text style={{ color: colors.text3, fontSize: 12 }}>{beres}/{sub.length} sub materi selesai</Text> : detail(m)}
                       </View>
-                    )}
+                      {sub.length > 0 && <Ionicons name={buka ? 'chevron-up' : 'chevron-down'} size={16} color={colors.text3} />}
+                    </TouchableOpacity>
+                    {buka && sub.map(x => (
+                      <View key={x.id} style={{ flexDirection: 'row', gap: 10, paddingLeft: 33, paddingBottom: 12 }}>
+                        <Ionicons name={x.checked ? 'checkmark-circle' : 'ellipse-outline'} size={17} color={x.checked ? colors.success : colors.text3} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ color: colors.text2, fontSize: 13, lineHeight: 19 }}>{x.nama}</Text>
+                          {detail(x)}
+                        </View>
+                      </View>
+                    ))}
                   </View>
-                </View>
-              ))}
+                );
+              })}
             </Kartu>
           );
         })}
