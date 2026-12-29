@@ -1,16 +1,26 @@
 import { useEffect, useState, useCallback } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, TouchableOpacity, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useTheme } from '../../lib/ThemeContext';
+import { Angka, IkonBtn, Isi, KartuWarna, Memuat, PINK, BIRU, HIJAU, Screen, SubJudul, Text, TINTA } from '../../lib/ui';
 import api from '../../lib/api';
 import { authService } from '../../lib/auth';
+
+const STATUS: any = { pending: 'Menunggu\nverifikasi', verified: 'Kamu sudah\nterverifikasi', rejected: 'Pendaftaran\nditolak' };
+const MENU: [string, any, string, [string, string]][] = [
+  ['Tugas', 'briefcase', '/(app)/jobs', PINK],
+  ['Pelatihan', 'book', '/(app)/pelatihan', BIRU],
+  ['Gaji', 'wallet', '/(app)/gaji', HIJAU],
+  ['Cuti', 'calendar', '/(app)/cuti', ['#ffd39b', '#ff9a78']],
+];
 
 export default function HomeScreen() {
   const { isDark, colors, toggleTheme } = useTheme();
   const [user, setUser]       = useState<any>(null);
   const [rekrutmen, setRekrutmen] = useState<any>(null);
+  const [tugas, setTugas]     = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -28,90 +38,79 @@ export default function HomeScreen() {
     setLoading(false); setRefreshing(false);
   };
 
-  const fetchUnread = async () => {
-    const n = await api.get('/mitra/notifikasi').catch(()=>null);
-    setUnread(n?.data?.unread_count || 0);
+  const loadRingkasan = () => {
+    api.get('/mitra/notifikasi').then(n => setUnread(n.data?.unread_count || 0)).catch(() => {});
+    api.get('/mitra/dashboard').then(d => setTugas((d.data?.data?.recent_jobs || []).filter((j: any) => j.status === 'in_progress'))).catch(() => {});
   };
+  useFocusEffect(useCallback(() => { loadRingkasan(); }, []));
 
-  useFocusEffect(useCallback(() => { fetchUnread(); }, []));
-
-  const statusColor: any = { pending:colors.warning, verified:colors.success, rejected:colors.error };
-  const statusLabel: any = { pending:'Menunggu Verifikasi', verified:'Terverifikasi ✓', rejected:'Ditolak' };
-
-  if (loading) return <View style={{flex:1,backgroundColor:colors.bg,justifyContent:'center',alignItems:'center'}}><ActivityIndicator size="large" color={colors.primary}/></View>;
+  if (loading) return <Memuat />;
+  const st = rekrutmen?.status_rekrutmen;
 
   return (
-    <ScrollView style={{flex:1,backgroundColor:colors.bg}}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);loadData();fetchUnread();}} tintColor={colors.primary}/>}>
-      <LinearGradient colors={isDark ? ['#1a0f2e','#0f0f1a'] : ['#ede9fe','#f8f9fa']} style={{padding:20,paddingTop:56}}>
-        <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:20}}>
-          <View>
-            <Text style={{color:colors.text,fontSize:22,fontWeight:'800'}}>Halo, {user?.name?.split(' ')[0]||'Mitra'} 👋</Text>
-            <Text style={{color:colors.text3,fontSize:13,marginTop:2}}>Selamat datang di Mikala Mitra</Text>
-          </View>
-          <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
-            <TouchableOpacity onPress={()=>router.push('/(app)/notifikasi')}
-              style={{width:40,height:40,borderRadius:12,backgroundColor:colors.glass,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:colors.glassBorder,position:'relative'}}>
-              <Ionicons name="notifications-outline" size={18} color={colors.text2}/>
-              {unread > 0 && (
-                <View style={{ position:'absolute', top:-4, right:-4, minWidth:16, height:16, borderRadius:8, backgroundColor:'#ef4444', alignItems:'center', justifyContent:'center', paddingHorizontal:3, borderWidth:1.5, borderColor:colors.bg }}>
-                  <Text style={{ color:'white', fontSize:9, fontWeight:'800' }}>{unread > 9 ? '9+' : unread}</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-            <TouchableOpacity onPress={toggleTheme} style={{width:40,height:40,borderRadius:12,backgroundColor:colors.glass,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:colors.glassBorder}}>
-              <Ionicons name={isDark?'sunny-outline':'moon-outline'} size={18} color={isDark?'#fbbf24':'#7c3aed'}/>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={()=>router.push('/(app)/profile')} style={{width:40,height:40,borderRadius:12,backgroundColor:'rgba(124,58,237,0.2)',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'rgba(124,58,237,0.3)'}}>
-            <Text style={{color:colors.primary,fontSize:18,fontWeight:'700'}}>{user?.name?.[0]?.toUpperCase()||'M'}</Text>
-            </TouchableOpacity>
-          </View>
+    <Screen>
+      <Isi refreshing={refreshing} onRefresh={() => { setRefreshing(true); loadData(); loadRingkasan(); }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 20 }}>
+          <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontSize: 21 }}>Halo, <Text style={{ fontWeight: '600' }}>{user?.name?.split(' ')[0] || 'Mitra'}</Text> 👋</Text>
+          <IkonBtn icon="notifications-outline" label={unread ? `Notifikasi, ${unread} belum dibaca` : 'Notifikasi'} onPress={() => router.push('/(app)/notifikasi')}>
+            {unread > 0 && (
+              <View style={{ position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#d92d3f', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
+                <Text maxFontSizeMultiplier={1} style={{ color: 'white', fontSize: 10, fontWeight: '600' }}>{unread > 9 ? '9+' : unread}</Text>
+              </View>
+            )}
+          </IkonBtn>
+          <IkonBtn icon={isDark ? 'sunny-outline' : 'moon-outline'} label={isDark ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'} onPress={toggleTheme} />
         </View>
 
-        {/* Status Card */}
-        <View style={{backgroundColor:colors.glass,borderWidth:1,borderColor:colors.glassBorder,borderRadius:16,padding:16}}>
-          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
-            <Text style={{color:colors.text3,fontSize:12}}>Status Rekrutmen</Text>
-            <View style={{backgroundColor:`${statusColor[rekrutmen?.status_rekrutmen]||colors.warning}20`,borderWidth:1,borderColor:`${statusColor[rekrutmen?.status_rekrutmen]||colors.warning}40`,borderRadius:8,paddingHorizontal:10,paddingVertical:4}}>
-              <Text style={{color:statusColor[rekrutmen?.status_rekrutmen]||colors.warning,fontSize:12,fontWeight:'600'}}>{rekrutmen ? (statusLabel[rekrutmen.status_rekrutmen]||rekrutmen.status_rekrutmen) : 'Memuat...'}</Text>
-            </View>
+        <LinearGradient colors={['#2a1030', '#4b2358', '#6a3aa0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.6 }} style={{ borderRadius: 30, padding: 22, marginBottom: 14, flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#e4d3ee', fontSize: 12.5 }}>Status rekrutmen</Text>
+            <Text style={{ color: 'white', fontSize: 20, lineHeight: 28, fontWeight: '600', marginTop: 2 }}>{rekrutmen ? (STATUS[st] || st || 'Belum ada') : 'Memuat...'}</Text>
+            <TouchableOpacity onPress={() => router.push('/(app)/jobs')} accessibilityRole="button" style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', backgroundColor: 'white', borderRadius: 99, paddingHorizontal: 20, marginTop: 14 }}>
+              <Text style={{ color: '#1b1b33', fontSize: 14, fontWeight: '600' }}>Lihat tugas</Text>
+            </TouchableOpacity>
           </View>
-          {rekrutmen?.status_rekrutmen==='verified' && (
-            <View style={{flexDirection:'row',gap:20,marginTop:12}}>
-              <View>
-                <Text style={{color:colors.text3,fontSize:11}}>Rate per Job</Text>
-                <Text style={{color:colors.success,fontWeight:'700',fontSize:15}}>Rp {Number(rekrutmen?.price_rate||0).toLocaleString('id-ID')}</Text>
-              </View>
-              <View>
-                <Text style={{color:colors.text3,fontSize:11}}>Payment</Text>
-                <Text style={{color:colors.text2,fontWeight:'600',fontSize:14,textTransform:'capitalize'}}>{rekrutmen?.payment_type||'-'}</Text>
-              </View>
-            </View>
-          )}
-        </View>
-      </LinearGradient>
+          <Image source={require('../../assets/images/icon.png')} style={{ width: 104, height: 104, borderRadius: 52, backgroundColor: 'white' }} />
+        </LinearGradient>
 
-      {/* Quick Menu */}
-      <View style={{padding:20}}>
-        <Text style={{color:colors.text,fontSize:16,fontWeight:'700',marginBottom:14}}>Menu Cepat</Text>
-        <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
-          {[
-            {icon:'briefcase-outline',label:'Tugas',color:'#7c3aed',route:'/(app)/jobs'},
-            {icon:'book-outline',label:'Pelatihan',color:'#0ea5e9',route:'/(app)/pelatihan'},
-            {icon:'wallet-outline',label:'Gaji',color:'#10b981',route:'/(app)/gaji'},
-            {icon:'calendar-outline',label:'Cuti',color:'#f59e0b',route:'/(app)/cuti'},
-          ].map(item=>(
-            <TouchableOpacity key={item.label} onPress={()=>router.push(item.route as any)}
-              style={{flex:1,minWidth:'45%',alignItems:'center',backgroundColor:colors.glass,borderWidth:1,borderColor:colors.glassBorder,borderRadius:16,padding:16}} activeOpacity={0.7}>
-              <View style={{width:44,height:44,borderRadius:12,backgroundColor:`${item.color}20`,alignItems:'center',justifyContent:'center',marginBottom:8}}>
-                <Ionicons name={item.icon as any} size={22} color={item.color}/>
-              </View>
-              <Text style={{color:colors.text2,fontSize:12,fontWeight:'500'}}>{item.label}</Text>
+        {st === 'verified' && (
+          <Angka items={[
+            { label: 'Rate per job', val: `Rp ${Number(rekrutmen?.price_rate || 0).toLocaleString('id-ID')}` },
+            { label: 'Pembayaran', val: rekrutmen?.payment_type ? rekrutmen.payment_type[0].toUpperCase() + rekrutmen.payment_type.slice(1) : '-' },
+          ]} />
+        )}
+
+        <SubJudul style={{ marginTop: 8 }}>Menu cepat</SubJudul>
+        <View style={{ flexDirection: 'row', marginBottom: 24 }}>
+          {MENU.map(([label, icon, route, warna]) => (
+            <TouchableOpacity key={label} onPress={() => router.push(route as any)} accessibilityRole="button" activeOpacity={0.8} style={{ flex: 1, alignItems: 'center' }}>
+              <LinearGradient colors={warna} style={{ width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+                <Ionicons name={icon} size={24} color={TINTA} />
+              </LinearGradient>
+              <Text style={{ color: colors.text2, fontSize: 13 }}>{label}</Text>
             </TouchableOpacity>
           ))}
         </View>
-      </View>
-      <View style={{height:100}}/>
-    </ScrollView>
+
+        {tugas.length > 0 && <SubJudul>Tugas berjalan</SubJudul>}
+        {tugas.map(j => (
+          <TouchableOpacity key={j.id} activeOpacity={0.85} onPress={() => router.push('/(app)/jobs')} accessibilityRole="button">
+            <KartuWarna warna={PINK}>
+              <Text style={{ color: TINTA, fontSize: 12.5 }}>{j.tipe_layanan}</Text>
+              <Text style={{ color: TINTA, fontSize: 20, fontWeight: '600' }}>{j.pasien?.nama_lengkap || 'Pasien'}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'white', borderRadius: 24, padding: 10, paddingLeft: 18, marginTop: 14 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: '#1b1b33', fontSize: 14, fontWeight: '600' }}>{j.tanggal_mulai ? `Mulai ${new Date(j.tanggal_mulai).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}` : 'Tanggal mulai belum diisi'}</Text>
+                  <Text style={{ color: '#68657f', fontSize: 12.5 }}>Hari ke-{j.total_hari}</Text>
+                </View>
+                <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#1b1b33', alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="arrow-forward" size={20} color="white" />
+                </View>
+              </View>
+            </KartuWarna>
+          </TouchableOpacity>
+        ))}
+      </Isi>
+    </Screen>
   );
 }

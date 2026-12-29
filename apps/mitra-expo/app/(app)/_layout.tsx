@@ -1,74 +1,48 @@
 import { Tabs } from 'expo-router';
-import { View, Text, StyleSheet } from 'react-native';
+import { TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../../lib/ThemeContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../../lib/ThemeContext';
+import { Text } from '../../lib/ui';
 
-function TabIcon({ name, color, label, focused, badge }: any) {
+const MENU: Record<string, [string, any]> = {
+  index: ['Beranda', 'home'], jobs: ['Tugas', 'briefcase'], pelatihan: ['Pelatihan', 'book'], gaji: ['Gaji', 'wallet'], profile: ['Profil', 'person'],
+};
+
+// Latar solid, jangan BlurView: di Android blur menahan layar di belakangnya tidak digambar ulang
+// (ganti Dark/Light telat & pindah menu berat).
+function MenuBawah({ state, navigation }: any) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  if (!MENU[state.routes[state.index].name]) return null; // layar dgn tombol kembali sendiri
   return (
-    <View style={{ alignItems: 'center', justifyContent: 'center', width: 64, height: 50 }}>
-      <View style={{ position: 'relative' }}>
-        <Ionicons name={name} size={focused ? 22 : 21} color={color} />
-        {badge > 0 && (
-          <View style={{ position: 'absolute', top: -5, right: -9, backgroundColor: '#ef4444', borderRadius: 99, minWidth: 15, height: 15, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#0f0f1a' }}>
-            <Text style={{ color: 'white', fontSize: 8, fontWeight: '800' }}>{badge > 99 ? '99+' : badge}</Text>
-          </View>
-        )}
-      </View>
-      <Text numberOfLines={1} style={{ fontSize: 9.5, fontWeight: focused ? '700' : '500', color, marginTop: 3, letterSpacing: 0.1 }}>
-        {label}
-      </Text>
+    <View style={{ position: 'absolute', left: 18, right: 18, bottom: insets.bottom + 12, height: 66, borderRadius: 33, backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.glassBorder,
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 6, elevation: 10, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } }}>
+      {state.routes.map((r: any, i: number) => {
+        if (!MENU[r.name]) return null;
+        const [label, icon] = MENU[r.name];
+        const on = i === state.index;
+        return (
+          <TouchableOpacity key={r.key} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }}
+            onPress={() => {
+              const e = navigation.emit({ type: 'tabPress', target: r.key, canPreventDefault: true });
+              if (!on && !e.defaultPrevented) navigation.navigate(r.name);
+            }}
+            style={{ flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', minWidth: 48, height: 50, borderRadius: 25, paddingHorizontal: on ? 16 : 0, backgroundColor: on ? colors.pill : 'transparent' }}>
+            <Ionicons name={on ? icon : `${icon}-outline`} size={21} color={on ? colors.onPill : colors.text3} />
+            {on && <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ color: colors.onPill, fontSize: 13, fontWeight: '600' }}>{label}</Text>}
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 }
 
 export default function AppLayout() {
-  const { isDark } = useTheme();
-  const insets = useSafeAreaInsets();
-
+  const { colors } = useTheme();
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        animation: 'shift',
-        sceneStyle: { backgroundColor: isDark ? '#0f0f1a' : '#f8f9fa' },
-        tabBarShowLabel: false,
-        tabBarActiveTintColor: '#7c3aed',
-        tabBarInactiveTintColor: isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.35)',
-        // Tanpa efek blur: BlurView (dimezisBlurView) di Android menahan layar di belakangnya
-        // tidak digambar ulang -> ganti Dark/Light telat & pindah menu berat. Sama spt apps Klien.
-        tabBarBackground: () => (
-          <View style={[StyleSheet.absoluteFill, { borderRadius: 28, backgroundColor: isDark ? 'rgba(20,15,40,0.92)' : 'rgba(255,255,255,0.95)' }]} />
-        ),
-        tabBarStyle: {
-          position: 'absolute',
-          bottom: insets.bottom + 12,
-          left: 24,
-          right: 24,
-          height: 68,
-          borderRadius: 28,
-          backgroundColor: isDark ? 'rgba(20,15,40,0.3)' : 'rgba(255,255,255,0.4)',
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: isDark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.06)',
-          elevation: 20,
-          shadowColor: '#7c3aed',
-          shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: 0.25,
-          shadowRadius: 24,
-          paddingHorizontal: 6,
-        },
-        tabBarItemStyle: { height: 68, paddingTop: 14, paddingBottom: 8 },
-      }}>
-      <Tabs.Screen name="index"
-        options={{ tabBarIcon: ({ color, focused }) => <TabIcon name={focused ? 'home' : 'home-outline'} color={color} focused={focused} label="Beranda" /> }} />
-      <Tabs.Screen name="jobs"
-        options={{ tabBarIcon: ({ color, focused }) => <TabIcon name={focused ? 'briefcase' : 'briefcase-outline'} color={color} focused={focused} label="Tugas" /> }} />
-      <Tabs.Screen name="pelatihan"
-        options={{ tabBarIcon: ({ color, focused }) => <TabIcon name={focused ? 'book' : 'book-outline'} color={color} focused={focused} label="Pelatihan" /> }} />
-      <Tabs.Screen name="gaji"
-        options={{ tabBarIcon: ({ color, focused }) => <TabIcon name={focused ? 'wallet' : 'wallet-outline'} color={color} focused={focused} label="Gaji" /> }} />
-      <Tabs.Screen name="profile"
-        options={{ tabBarIcon: ({ color, focused }) => <TabIcon name={focused ? 'person' : 'person-outline'} color={color} focused={focused} label="Profil" /> }} />
+    <Tabs tabBar={p => <MenuBawah {...p} />} screenOptions={{ headerShown: false, animation: 'shift', sceneStyle: { backgroundColor: colors.bg } }}>
+      {Object.keys(MENU).map(n => <Tabs.Screen key={n} name={n} />)}
       <Tabs.Screen name="notifikasi" options={{ href: null }} />
       <Tabs.Screen name="cuti" options={{ href: null }} />
       <Tabs.Screen name="syarat-ketentuan" options={{ href: null }} />

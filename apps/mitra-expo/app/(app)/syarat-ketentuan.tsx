@@ -1,10 +1,10 @@
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTheme } from '../../lib/ThemeContext';
+import { Isi, Kepala, Screen, Text } from '../../lib/ui';
 
 export default function SyaratKetentuan() {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
 
   const Section = ({ no, title, children }: any) => (
     <View style={{ marginBottom: 20 }}>
@@ -14,16 +14,9 @@ export default function SyaratKetentuan() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      {/* Header */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 56, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.glassBorder }}>
-        <TouchableOpacity onPress={() => router.back()} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.glass, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.glassBorder }}>
-          <Ionicons name="arrow-back" size={20} color={colors.text} />
-        </TouchableOpacity>
-        <Text style={{ color: colors.text, fontSize: 18, fontWeight: '800' }}>Syarat & Ketentuan</Text>
-      </View>
-
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingBottom: 60 }}>
+    <Screen>
+      <Kepala judul="Syarat & Ketentuan" onBack={() => router.back()} />
+      <Isi atas={false} menu={false}>
         <Text style={{ color: colors.text3, fontSize: 12, marginBottom: 20 }}>Terakhir diperbarui: Juni 2026</Text>
 
         <Text style={{ color: colors.text2, fontSize: 13, lineHeight: 21, marginBottom: 20 }}>
@@ -66,10 +59,10 @@ export default function SyaratKetentuan() {
           Untuk pertanyaan terkait syarat dan ketentuan, silakan hubungi tim MGM melalui kanal resmi yang tersedia di aplikasi.
         </Section>
 
-        <Text style={{ color: colors.text3, fontSize: 12, lineHeight: 19, marginTop: 12, fontStyle: 'italic' }}>
+        <Text style={{ color: colors.text3, fontSize: 12, lineHeight: 19, marginTop: 12 }}>
           Dengan menggunakan aplikasi ini, Anda menyatakan telah membaca, memahami, dan menyetujui seluruh syarat dan ketentuan di atas.
         </Text>
-      </ScrollView>
-    </View>
+      </Isi>
+    </Screen>
   );
 }

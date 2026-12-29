@@ -3,7 +3,10 @@ import { AppState, Alert } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import * as Notifications from 'expo-notifications';
+import { useFonts } from 'expo-font';
+import { Poppins_400Regular } from '@expo-google-fonts/poppins/400Regular';
+import { Poppins_500Medium } from '@expo-google-fonts/poppins/500Medium';
+import { Poppins_600SemiBold } from '@expo-google-fonts/poppins/600SemiBold';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '../lib/ThemeContext';
 import { registerPushNotifications, setupNotificationListeners, clearAppBadge } from '../lib/notifications';
@@ -12,7 +15,7 @@ import { authService } from '../lib/auth';
 SplashScreen.preventAutoHideAsync();
 
 function AppStack() {
-  const { isDark } = useTheme();
+  const { isDark, colors } = useTheme();
   const notifListener = useRef<any>(null);
 
   useEffect(() => {
@@ -63,10 +66,10 @@ function AppStack() {
 
   return (
     <>
-      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={isDark ? '#0f0f1a' : '#f8f9fa'}/>
+      <StatusBar style={isDark ? 'light' : 'dark'}/>
       <Stack screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: isDark ? '#0f0f1a' : '#f8f9fa' },
+        contentStyle: { backgroundColor: colors.bg },
         animation: 'slide_from_right',
       }}>
         <Stack.Screen name="index"/>
@@ -78,6 +81,8 @@ function AppStack() {
 }
 
 export default function RootLayout() {
+  const [siap, gagal] = useFonts({ Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold });
+  if (!siap && !gagal) return null; // splash masih tampil
   return (
     <SafeAreaProvider>
       <ThemeProvider>

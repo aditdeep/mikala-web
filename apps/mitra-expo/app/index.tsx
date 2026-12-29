@@ -10,8 +10,8 @@ export default function Index() {
     });
   }, []);
   return (
-    <View style={{ flex:1, justifyContent:'center', alignItems:'center', backgroundColor:'#0f0f1a' }}>
-      <ActivityIndicator size="large" color="#7c3aed"/>
+    <View style={{ flex:1, justifyContent:'center', alignItems:'center', backgroundColor:'#1b1b33' }}>
+      <ActivityIndicator size="large" color="#d0a8ff"/>
     </View>
   );
 }

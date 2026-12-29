@@ -11,20 +11,25 @@ interface ThemeContextType {
   themeVersion: number;
 }
 
+// pill/onPill = tombol & chip aktif; primary = aksen teks/ikon (bukan latar tombol)
 const darkColors = {
-  bg:'#0f0f1a', bg2:'#1a1a2e', bg3:'#252540',
-  text:'#ffffff', text2:'rgba(255,255,255,0.7)', text3:'rgba(255,255,255,0.4)',
-  glass:'rgba(255,255,255,0.06)', glassBorder:'rgba(255,255,255,0.1)',
-  card:'rgba(255,255,255,0.05)', input:'rgba(255,255,255,0.05)', inputBorder:'rgba(255,255,255,0.1)',
-  primary:'#7c3aed', success:'#10b981', warning:'#f59e0b', error:'#ef4444',
+  bg:'#1b1b33', bg2:'#26243f', bg3:'#33304f',
+  text:'#ffffff', text2:'#d3d0e2', text3:'#a9a6c2',
+  glass:'rgba(255,255,255,0.07)', glassBorder:'rgba(255,255,255,0.12)',
+  card:'rgba(255,255,255,0.07)', input:'rgba(255,255,255,0.05)', inputBorder:'rgba(255,255,255,0.12)',
+  primary:'#d0a8ff', success:'#7ff0d0', warning:'#ffc978', error:'#ff8f9f',
+  pill:'#ffffff', onPill:'#1b1b33',
+  latar:['#4d2742','#1b1b33','#1b1b33','#2a4078'] as [string,string,string,string],
 };
 
-const lightColors = {
-  bg:'#eef1f6', bg2:'#ffffff', bg3:'#e2e6ee',
-  text:'#1a1a2e', text2:'rgba(26,26,46,0.7)', text3:'rgba(26,26,46,0.45)',
-  glass:'#ffffff', glassBorder:'rgba(0,0,0,0.14)',
-  card:'#ffffff', input:'#ffffff', inputBorder:'rgba(0,0,0,0.16)',
-  primary:'#7c3aed', success:'#10b981', warning:'#f59e0b', error:'#ef4444',
+const lightColors: typeof darkColors = {
+  bg:'#f5f3fb', bg2:'#ffffff', bg3:'#e6e2f2',
+  text:'#1b1b33', text2:'#4b4863', text3:'#68657f',
+  glass:'#ffffff', glassBorder:'rgba(27,27,51,0.09)',
+  card:'#ffffff', input:'#ffffff', inputBorder:'rgba(27,27,51,0.16)',
+  primary:'#7c3aed', success:'#0b7d60', warning:'#9a5b00', error:'#c9283a',
+  pill:'#1b1b33', onPill:'#ffffff',
+  latar:['#ffdfee','#f5f3fb','#f5f3fb','#d6e1ff'],
 };
 
 const ThemeContext = createContext<ThemeContextType>({
