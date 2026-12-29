@@ -1087,6 +1087,7 @@ export default function FinancePage() {
                       <div style={{ flex:1 }}>
                         <p style={{ fontSize:'14px', fontWeight:700, color:'var(--text)' }}>{k.mitra_nama || ('Mitra #' + k.mitra_id)}</p>
                         <p style={{ fontSize:'15px', fontWeight:700, color:'#f59e0b', marginTop:'4px' }}>Rp {Number(k.jumlah||0).toLocaleString('id-ID')}</p>
+                        {k.status === 'approved' && Number(k.terpotong) > 0 && <p style={{ fontSize:'12px', color:'var(--text2)', marginTop:'2px' }}>Sudah dipotong Rp {Number(k.terpotong).toLocaleString('id-ID')}, sisa Rp {(Number(k.jumlah) - Number(k.terpotong)).toLocaleString('id-ID')}</p>}
                         <p style={{ fontSize:'12px', color:'var(--text3)', marginTop:'4px' }}>Keperluan: {k.keperluan || '-'}</p>
                         <p style={{ fontSize:'11px', color:'var(--text3)', marginTop:'2px' }}>Diajukan: {k.created_at ? new Date(k.created_at).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}) : '-'}</p>
                         {k.catatan_admin && <p style={{ fontSize:'11px', color:'var(--text3)', marginTop:'4px', fontStyle:'italic' }}>Catatan admin: {k.catatan_admin}</p>}
