@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '../lib/ThemeContext';
 import { registerPushNotifications, setupNotificationListeners, clearAppBadge } from '../lib/notifications';
 import { authService } from '../lib/auth';
+import { Pembuka } from '../lib/Pembuka';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -19,9 +20,6 @@ function AppStack() {
   const notifListener = useRef<any>(null);
 
   useEffect(() => {
-    // Hide splash
-    SplashScreen.hideAsync();
-
     // Register push notification setelah user login
     const initPush = async () => {
       const isAuth = await authService.isAuthenticated();
@@ -87,6 +85,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ThemeProvider>
         <AppStack/>
+        <Pembuka/>
       </ThemeProvider>
     </SafeAreaProvider>
   );

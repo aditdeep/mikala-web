@@ -57,7 +57,7 @@ Package name terisi dari file AAB dan **tidak bisa diganti lagi**: `com.mikalagl
 | Content rating | Isi kuesioner sesuai keadaan; tidak ada kekerasan, judi, atau konten dewasa |
 | Data safety | Lihat bawah |
 | Health apps | Wajib diisi. Pilih fitur yang sesuai layanan kesehatan/perawatan. Bukan alat medis |
-| Government / Financial features | Government: tidak. Financial: periksa pilihannya. Apps Mitra punya pengajuan **Kasbon** (uang muka gaji karyawan, bukan pinjaman ke publik); jawab apa adanya |
+| Government / Financial features | Government: tidak. Financial: tidak ada fitur keuangan. Pengajuan kasbon sudah dihapus dari aplikasi Android sejak versi 7; dicatat Finance di sistem internal |
 
 ### Akun tes untuk reviewer Google
 
@@ -77,7 +77,7 @@ Isi contoh pasien, layanan, tagihan, tugas, dan gaji supaya menunya tidak kosong
 | Name, Email, Phone, Address, User IDs | Ya | Ya |
 | Other personal info (NIK, tanggal lahir, pendidikan) | Ya | Ya |
 | User payment info (rekening bank) | Ya | Ya |
-| Other financial info (tagihan / gaji dan kasbon) | Ya | Ya |
+| Other financial info (tagihan) | Ya | Tidak |
 | Health info (riwayat penyakit, alergi, obat / vaksin) | Ya | Ya |
 | Device or other IDs (token notifikasi) | Ya | Ya |
 | Location, Contacts, Photos, Audio, Files | Tidak | Tidak |
@@ -123,7 +123,7 @@ Mikala Mitra adalah aplikasi untuk perawat, caregiver, dan babysitter yang bermi
 
 Yang bisa Anda lakukan:
 • Melihat tugas dan detail penempatan
-• Melihat gaji dan mengajukan kasbon
+• Melihat gaji dan kredit pelatihan
 • Mengajukan cuti dan memantau statusnya
 • Melihat pelatihan
 • Memperbarui data profil

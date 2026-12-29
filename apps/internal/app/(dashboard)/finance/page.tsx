@@ -36,6 +36,8 @@ export default function FinancePage() {
   const [kasbonList, setKasbonList] = useState<any[]>([]);
   const [kasbonLoading, setKasbonLoading] = useState(false);
   const [kasbonFilter, setKasbonFilter] = useState('pending');
+  const [kasbonMitra, setKasbonMitra] = useState<any[]>([]);
+  const [formKasbon, setFormKasbon] = useState<any>(null); // null = modal tertutup
 
   // Payroll workflow
   const [payrollPeriode, setPayrollPeriode] = useState(new Date().toISOString().slice(0,7));
@@ -114,6 +116,25 @@ export default function FinancePage() {
       setKasbonList(res.data.data?.data || res.data.data || []);
     } catch {}
     setKasbonLoading(false);
+  };
+
+  const bukaFormKasbon = () => {
+    setFormKasbon({ mitra_id:'', jumlah:'', keperluan:'' });
+    apiClient.get('/internal/finance/kasbon/mitra').then((r: any) => setKasbonMitra(r.data?.data || []))
+      .catch(() => alert('Daftar mitra gagal dimuat, coba lagi'));
+  };
+
+  const handleCreateKasbon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await apiClient.post('/internal/finance/kasbon', formKasbon);
+      setFormKasbon(null);
+      if (kasbonFilter === 'pending') fetchKasbon(); else setKasbonFilter('pending');
+    } catch (err: any) {
+      alert('Error: ' + (err?.response?.data?.message || 'gagal menyimpan kasbon'));
+    }
+    setSaving(false);
   };
 
   const handleApproveKasbon = async (id: number, status: 'approved'|'rejected') => {
@@ -766,6 +787,36 @@ export default function FinancePage() {
         </div>
       )}
 
+      {/* Modal Input Kasbon */}
+      {formKasbon && (
+        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.6)', zIndex:100, display:'flex', alignItems:'center', justifyContent:'center', padding:'20px' }}>
+          <div style={{ background:'var(--bg2)', border:'1px solid var(--border)', borderRadius:'24px', width:'100%', maxWidth:'440px', padding:'24px' }}>
+            <div style={{ display:'flex', justifyContent:'space-between', marginBottom:'20px' }}>
+              <h2 style={{ fontSize:'17px', fontWeight:700, color:'var(--text)' }}>Input Kasbon</h2>
+              <button aria-label="Tutup" onClick={() => setFormKasbon(null)} style={{ background:'var(--glass)', border:'1px solid var(--border)', borderRadius:'10px', padding:'7px', cursor:'pointer', color:'var(--text2)', display:'flex' }}><X size={16}/></button>
+            </div>
+            <form onSubmit={handleCreateKasbon} style={{ display:'flex', flexDirection:'column', gap:'12px' }}>
+              <label style={{ color:'var(--text2)', fontSize:'12px', fontWeight:500 }}>Mitra *
+                <select required value={formKasbon.mitra_id} onChange={e => setFormKasbon((p: any) => ({...p, mitra_id: e.target.value}))} style={{ ...inp, marginTop:'5px' }}>
+                  <option value="">-- Pilih Mitra --</option>
+                  {kasbonMitra.map((m: any) => <option key={m.id} value={m.id}>{m.nama_lengkap}{m.nomor_induk ? ` - ${m.nomor_induk}` : ''}</option>)}
+                </select>
+              </label>
+              <label style={{ color:'var(--text2)', fontSize:'12px', fontWeight:500 }}>Jumlah (Rp) *
+                <input required type="number" min={10000} value={formKasbon.jumlah} onChange={e => setFormKasbon((p: any) => ({...p, jumlah: e.target.value}))} placeholder="500000" style={{ ...inp, marginTop:'5px' }} />
+              </label>
+              <label style={{ color:'var(--text2)', fontSize:'12px', fontWeight:500 }}>Keperluan *
+                <input required maxLength={255} value={formKasbon.keperluan} onChange={e => setFormKasbon((p: any) => ({...p, keperluan: e.target.value}))} placeholder="Keperluan kasbon" style={{ ...inp, marginTop:'5px' }} />
+              </label>
+              <p style={{ fontSize:'12px', color:'var(--text3)' }}>Masuk sebagai Pending. Setelah disetujui, seluruh jumlahnya dipotong dari gaji periode berikutnya.</p>
+              <button type="submit" disabled={saving} style={{ padding:'10px', background:'#7c3aed', border:'none', borderRadius:'12px', color:'white', fontWeight:700, fontSize:'13px', cursor:'pointer' }}>
+                {saving ? 'Menyimpan...' : 'Simpan'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Modal Generate Payroll */}
       {showGeneratePayroll && (
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.6)', zIndex:100, display:'flex', alignItems:'center', justifyContent:'center', padding:'20px' }}>
@@ -1018,6 +1069,9 @@ export default function FinancePage() {
                 {l}
               </button>
             ))}
+            <button onClick={bukaFormKasbon} style={{ marginLeft:'auto', display:'flex', alignItems:'center', gap:'6px', padding:'8px 14px', background:'#7c3aed', border:'none', borderRadius:'10px', color:'white', fontSize:'12px', fontWeight:700, cursor:'pointer' }}>
+              <Plus size={14}/> Input Kasbon
+            </button>
           </div>
           {kasbonLoading ? <p style={{ color:'var(--text3)', textAlign:'center' }}>Loading...</p> :
             kasbonList.length === 0 ? (

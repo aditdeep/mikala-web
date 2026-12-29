@@ -1,14 +1,14 @@
 import { useState, useCallback } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { View, Alert } from 'react-native';
+import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useTheme } from '../../lib/ThemeContext';
-import { Angka, BIRU, Chips, Field, HIJAU, Info, Isi, Judul, Kartu, KartuWarna, Kepala, Kosong, Memuat, Panel, PINK, Screen, SubJudul, Tag, Text, TINTA, Tombol } from '../../lib/ui';
+import { Angka, BIRU, Chips, HIJAU, Isi, Judul, Kartu, KartuWarna, Kepala, Kosong, Memuat, PINK, Screen, SubJudul, Tag, Text, TINTA, Tombol } from '../../lib/ui';
 import api from '../../lib/api';
 
-type Tab = 'Payroll' | 'Kredit' | 'Kasbon' | 'Fee';
-const TABS: [Tab, string][] = [['Payroll', 'Payroll'], ['Kredit', 'Kredit'], ['Kasbon', 'Kasbon'], ['Fee', 'Fee']];
+type Tab = 'Payroll' | 'Kredit' | 'Fee';
+const TABS: [Tab, string][] = [['Payroll', 'Payroll'], ['Kredit', 'Kredit'], ['Fee', 'Fee']];
 
 const rp = (n: any) => `Rp ${Number(n||0).toLocaleString('id-ID')}`;
 // 1.900.000 -> "Rp 1,9 jt" (kotak ringkasan sempit)
@@ -27,51 +27,25 @@ export default function GajiScreen() {
   const [tab, setTab]           = useState<Tab>('Payroll');
   const [payroll, setPayroll]   = useState<any[]>([]);
   const [kredit, setKredit]     = useState<any>(null);
-  const [kasbon, setKasbon]     = useState<any[]>([]);
   const [fee, setFee]           = useState<any>(null);
   const [loading, setLoading]   = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedPayroll, setSelectedPayroll] = useState<any>(null);
 
-  // Kasbon form
-  const [showKasbonForm, setShowKasbonForm] = useState(false);
-  const [kasbonJumlah, setKasbonJumlah]     = useState('');
-  const [kasbonKeperluan, setKasbonKeperluan] = useState('');
-  const [submitting, setSubmitting]           = useState(false);
-
   useFocusEffect(useCallback(() => { loadAll(); }, []));
 
   const loadAll = async () => {
     try {
-      const [p, k, kb, f] = await Promise.all([
+      const [p, k, f] = await Promise.all([
         api.get('/mitra/payroll').catch(()=>null),
         api.get('/mitra/kredit-pelatihan').catch(()=>null),
-        api.get('/mitra/kasbon').catch(()=>null),
         api.get('/mitra/fee-saya').catch(()=>null),
       ]);
       setPayroll(p?.data?.data || []);
       setKredit(k?.data?.data || null);
-      setKasbon(kb?.data?.data || []);
       setFee(f?.data?.data || f?.data || null);
     } catch {}
     setLoading(false); setRefreshing(false);
-  };
-
-  const submitKasbon = async () => {
-    if (!kasbonJumlah || Number(kasbonJumlah) < 10000) {
-      Alert.alert('Error', 'Jumlah kasbon minimal Rp 10.000'); return;
-    }
-    if (!kasbonKeperluan) { Alert.alert('Error', 'Keperluan wajib diisi'); return; }
-    setSubmitting(true);
-    try {
-      await api.post('/mitra/kasbon', { jumlah: Number(kasbonJumlah), keperluan: kasbonKeperluan });
-      Alert.alert('✅ Berhasil', 'Pengajuan kasbon berhasil dikirim. Menunggu persetujuan Finance.');
-      setShowKasbonForm(false); setKasbonJumlah(''); setKasbonKeperluan('');
-      loadAll();
-    } catch (e: any) {
-      Alert.alert('Error', e.response?.data?.message || 'Gagal mengajukan kasbon');
-    }
-    setSubmitting(false);
   };
 
   const STATUS: any = {
@@ -116,7 +90,6 @@ export default function GajiScreen() {
     </Screen>
   );
 
-  const kasbonDisetujui = kasbon.filter(k => k.status === 'approved').reduce((n, k) => n + Number(k.jumlah || 0), 0);
   const feeReferrer: any[] = fee?.fee_referrer || [];
   const totalFee = (st?: string) => feeReferrer.filter(f => !st || f.fee_status === st).reduce((n, f) => n + Number(f.fee_amount || 0), 0);
 
@@ -127,7 +100,7 @@ export default function GajiScreen() {
         <Angka items={[
           { icon: 'wallet-outline', label: 'Gaji terakhir', val: rpSingkat(payroll.find(p => p.status === 'paid')?.total) },
           { icon: 'card-outline', label: 'Sisa kredit', val: rpSingkat(kredit?.sisa_tagihan) },
-          { icon: 'cash-outline', label: 'Kasbon disetujui', val: rpSingkat(kasbonDisetujui) },
+          { icon: 'people-outline', label: 'Fee referral', val: rpSingkat(totalFee()) },
         ]} />
         <Tombol garis icon="calendar-outline" label="Ajukan cuti" onPress={() => router.push('/cuti')} style={{ marginBottom: 18 }} />
         <Chips value={tab} onChange={setTab} items={TABS} />
@@ -168,22 +141,6 @@ export default function GajiScreen() {
           ))}
         </>)}
 
-        {tab === 'Kasbon' && <>
-          <Info>Kasbon akan diproses oleh divisi Finance. Maksimal pencairan sesuai kebijakan perusahaan.</Info>
-          <Tombol icon="add" label="Ajukan kasbon" onPress={() => setShowKasbonForm(true)} style={{ marginBottom: 14 }} />
-          {kasbon.length === 0 ? <Kosong icon="cash-outline" judul="Belum ada kasbon" /> : kasbon.map(k => (
-            <Kartu key={k.id} style={{ flexDirection: 'row', gap: 12 }}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>{rp(k.jumlah)}</Text>
-                <Text style={{ color: colors.text2, fontSize: 13 }}>{k.keperluan}</Text>
-                <Text style={{ color: colors.text3, fontSize: 12.5, marginTop: 4 }}>{fmtTgl(k.created_at)}</Text>
-                {!!k.catatan && <Text style={{ color: colors.warning, fontSize: 12.5, marginTop: 4 }}>Catatan: {k.catatan}</Text>}
-              </View>
-              {tag(k.status)}
-            </Kartu>
-          ))}
-        </>}
-
         {tab === 'Fee' && (feeReferrer.length === 0 ? <Kosong icon="people-outline" judul="Belum ada fee referral" sub="Fee akan muncul ketika mitra yang Anda referensikan bergabung" /> : <>
           <KartuWarna warna={BIRU}>
             <Text style={{ color: TINTA, fontSize: 13 }}>Total fee referral</Text>
@@ -204,12 +161,6 @@ export default function GajiScreen() {
           ))}
         </>)}
       </Isi>
-
-      <Panel visible={showKasbonForm} judul="Ajukan kasbon" onClose={() => setShowKasbonForm(false)}>
-        <Field label="Jumlah kasbon (Rp)" value={kasbonJumlah} onChangeText={setKasbonJumlah} placeholder="Contoh: 500000" keyboardType="number-pad" />
-        <Field label="Keperluan" value={kasbonKeperluan} onChangeText={setKasbonKeperluan} placeholder="Jelaskan keperluan kasbon..." multiline />
-        <Tombol label="Kirim pengajuan" loading={submitting} onPress={submitKasbon} style={{ marginTop: 6 }} />
-      </Panel>
     </Screen>
   );
 }

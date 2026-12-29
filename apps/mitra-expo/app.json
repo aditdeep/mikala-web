@@ -7,11 +7,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "mikala-mitra",
     "userInterfaceStyle": "dark",
-    "splash": {
-      "image": "./assets/images/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#1b1b33"
-    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.mikalaglobalmedika.mitra"
@@ -45,7 +40,15 @@
           "defaultChannel": "default"
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-emblem.png",
+          "imageWidth": 160,
+          "backgroundColor": "#1b1b33"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
